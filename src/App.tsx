@@ -1,27 +1,44 @@
-
 import React, { useState, useEffect } from 'react';
 import { 
-  ActiveView, 
   MissionScenario, 
   AnomalyItem, 
   AUVTelemetry,
   MissionEvent 
 } from './types/survey';
+import { EarthModule } from './types/earth';
 import { simulationEngine } from './simulation/surveySimulationEngine';
+
+// Header & Unified Navigation
 import { HeaderHUD } from './components/layout/HeaderHUD';
-import { MissionNav } from './components/layout/MissionNav';
+import { EarthNav } from './components/layout/EarthNav';
 import { QuickControls } from './components/layout/QuickControls';
-import { Globe3DView } from './components/globe/Globe3DView';
+import { AnomalyAlertBanner } from './components/detection/AnomalyAlertBanner';
+
+// Modules
+import { OverviewDashboard } from './components/overview/OverviewDashboard';
+import { LandWasteView } from './components/land/LandWasteView';
+import { CollectionManagementView } from './components/land/CollectionManagementView';
+import { WasteClassificationView } from './components/land/WasteClassificationView';
+import { WastePredictionView } from './components/land/WastePredictionView';
+import { EnvironmentalGisMap } from './components/gis/EnvironmentalGisMap';
+import { WaterMonitoringView } from './components/water/WaterMonitoringView';
+import { CleanupPlannerView } from './components/planner/CleanupPlannerView';
+import { MaterialRecoveryEngineView } from './components/recovery/MaterialRecoveryEngineView';
+import { AnalyticsDashboardView } from './components/analytics/AnalyticsDashboardView';
+import { ReportsCenterView } from './components/reports/ReportsCenterView';
+
+// Existing Underwater & Sonar Components (SIH Core Integration)
 import { Underwater3DScene } from './components/underwater/Underwater3DScene';
 import { SonarWaterfall } from './components/sonar/SonarWaterfall';
 import { SonarAcousticHUD } from './components/sonar/SonarAcousticHUD';
-import { AnomalyAlertBanner } from './components/detection/AnomalyAlertBanner';
-import { OperatorDecisionModal } from './components/detection/OperatorDecisionModal';
-import { MultiFrameReviewModal } from './components/detection/MultiFrameReviewModal';
+import { Globe3DView } from './components/globe/Globe3DView';
+import { SurveyMapView } from './components/map/SurveyMapView';
 import { UnifiedSafetyPanel } from './components/safety/UnifiedSafetyPanel';
 import { MissionTimeline } from './components/timeline/MissionTimeline';
-import { SurveyMapView } from './components/map/SurveyMapView';
-import { ReportsModal } from './components/reports/ReportsModal';
+
+// Modals
+import { OperatorDecisionModal } from './components/detection/OperatorDecisionModal';
+import { MultiFrameReviewModal } from './components/detection/MultiFrameReviewModal';
 import { InfoModal } from './components/layout/InfoModal';
 
 export const App: React.FC = () => {
@@ -34,13 +51,12 @@ export const App: React.FC = () => {
   const [speed, setSpeed] = useState<number>(simulationEngine.getSpeed());
   const [progress, setProgress] = useState<number>(simulationEngine.getProgress());
 
-  // Navigation
-  const [activeView, setActiveView] = useState<ActiveView>('GLOBAL_EARTH');
+  // Unified Earth Navigation (12 Modules)
+  const [activeModule, setActiveModule] = useState<EarthModule>('OVERVIEW');
 
   // Modals
   const [isDecisionOpen, setIsDecisionOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
-  const [isReportsOpen, setIsReportsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [selectedAnomalyForModal, setSelectedAnomalyForModal] = useState<AnomalyItem | null>(null);
 
@@ -75,8 +91,8 @@ export const App: React.FC = () => {
   const currentModalAnomaly = selectedAnomalyForModal || activeAnomaly || detectedAnomalies[0];
 
   return (
-    <div className="min-h-screen flex flex-col p-3 md:p-5 gap-3 max-w-[1640px] mx-auto bg-[#f8fcfe]">
-      {/* 1. Header Instrument Ribbon */}
+    <div className="min-h-screen flex flex-col p-3 md:p-5 gap-3 max-w-[1680px] mx-auto bg-[#f8fcfe]">
+      {/* 1. Header HUD with AquaSentinel Earth Branding & Sensor Readouts */}
       <HeaderHUD
         telemetry={telemetry}
         currentScenario={scenario}
@@ -84,21 +100,15 @@ export const App: React.FC = () => {
         onOpenInfo={() => setIsInfoOpen(true)}
       />
 
-      {/* 2. Docked Tool Ribbon Navigation */}
-      <MissionNav
-        activeView={activeView}
-        onSelectView={(v) => {
-          if (v === 'REPORTS') {
-            setIsReportsOpen(true);
-          } else {
-            setActiveView(v);
-          }
-        }}
-        anomalyCount={detectedAnomalies.length}
-        hasUnresolvedAlert={!!activeAnomaly && activeAnomaly.operatorDecision === 'PENDING'}
+      {/* 2. Unified 12-Module Ribbon Navigation */}
+      <EarthNav
+        activeModule={activeModule}
+        onSelectModule={(mod) => setActiveModule(mod)}
+        marineDetectionsCount={detectedAnomalies.length}
+        unresolvedAlertCount={activeAnomaly && activeAnomaly.operatorDecision === 'PENDING' ? 1 : 0}
       />
 
-      {/* 3. Transport Playback Controls */}
+      {/* 3. Transport Simulation Controls (Active for live simulation / missions) */}
       <QuickControls
         isRunning={isRunning}
         speed={speed}
@@ -119,52 +129,50 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* 5. Main Hero Scientific Viewport */}
+      {/* 5. Main Hero Viewport Switching across 12 Modules */}
       <main className="flex-1 flex flex-col gap-3">
-        {/* VIEW 1: GLOBAL EARTH */}
-        {activeView === 'GLOBAL_EARTH' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="lg:col-span-2">
-              <Globe3DView
-                telemetry={telemetry}
-                scenario={scenario}
-                detectedAnomalies={detectedAnomalies}
-                onEnterUnderwater={() => setActiveView('UNDERWATER_3D')}
-                onEnterSurveyHUD={() => setActiveView('LIVE_SURVEY')}
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              <MissionTimeline events={events} />
-            </div>
+        {/* MODULE 1: OVERVIEW DASHBOARD */}
+        {activeModule === 'OVERVIEW' && (
+          <OverviewDashboard onNavigateModule={(m) => setActiveModule(m)} />
+        )}
+
+        {/* MODULE 2: LAND WASTE INTELLIGENCE */}
+        {activeModule === 'LAND_WASTE' && (
+          <LandWasteView />
+        )}
+
+        {/* MODULE 3: COLLECTION INTELLIGENCE & ROUTE OPTIMIZATION */}
+        {activeModule === 'COLLECTION' && (
+          <CollectionManagementView />
+        )}
+
+        {/* MODULE 4: AI WASTE CLASSIFICATION */}
+        {activeModule === 'CLASSIFICATION' && (
+          <WasteClassificationView />
+        )}
+
+        {/* MODULE 5: PREDICTIVE WASTE GENERATION */}
+        {activeModule === 'PREDICTION' && (
+          <WastePredictionView />
+        )}
+
+        {/* MODULE 6: ENVIRONMENTAL GIS MAP */}
+        {activeModule === 'GIS_MAP' && (
+          <div className="flex flex-col gap-3">
+            <EnvironmentalGisMap
+              onSelectZone={() => setActiveModule('COLLECTION')}
+              onSelectAlert={() => setActiveModule('LAND_WASTE')}
+            />
           </div>
         )}
 
-        {/* VIEW 2: LIVE SURVEY CONSOLE */}
-        {activeView === 'LIVE_SURVEY' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="lg:col-span-2 flex flex-col gap-3">
-              <SonarWaterfall
-                telemetry={telemetry}
-                activeAnomaly={activeAnomaly}
-                onOpenDecision={() => activeAnomaly && handleOpenDecisionFor(activeAnomaly)}
-                onOpenReview={() => activeAnomaly && handleOpenReviewFor(activeAnomaly)}
-              />
-              <SonarAcousticHUD telemetry={telemetry} activeAnomaly={activeAnomaly} />
-            </div>
-            <div className="flex flex-col gap-3">
-              <UnifiedSafetyPanel
-                telemetry={telemetry}
-                activeAnomaly={activeAnomaly}
-                detectedAnomalies={detectedAnomalies}
-                onOpenDecisionModal={() => activeAnomaly && handleOpenDecisionFor(activeAnomaly)}
-              />
-              <MissionTimeline events={events} />
-            </div>
-          </div>
+        {/* MODULE 7: WATER MONITORING & RUNOFF PATHWAY */}
+        {activeModule === 'WATER_MONITORING' && (
+          <WaterMonitoringView />
         )}
 
-        {/* VIEW 3: UNDERWATER 3D ENVIRONMENT */}
-        {activeView === 'UNDERWATER_3D' && (
+        {/* MODULE 8: UNDERWATER MISSION (AUV 3D Scene + Sonar Waterfall + Acoustic HUD) */}
+        {activeModule === 'UNDERWATER_MISSION' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <div className="lg:col-span-2 flex flex-col gap-3">
               <Underwater3DScene
@@ -173,24 +181,6 @@ export const App: React.FC = () => {
                 activeAnomaly={activeAnomaly}
                 onOpenDecisionModal={() => activeAnomaly && handleOpenDecisionFor(activeAnomaly)}
               />
-              <SonarAcousticHUD telemetry={telemetry} activeAnomaly={activeAnomaly} />
-            </div>
-            <div className="flex flex-col gap-3">
-              <UnifiedSafetyPanel
-                telemetry={telemetry}
-                activeAnomaly={activeAnomaly}
-                detectedAnomalies={detectedAnomalies}
-                onOpenDecisionModal={() => activeAnomaly && handleOpenDecisionFor(activeAnomaly)}
-              />
-              <MissionTimeline events={events} />
-            </div>
-          </div>
-        )}
-
-        {/* VIEW 4: SONAR STREAM */}
-        {activeView === 'SONAR_STREAM' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="lg:col-span-2 flex flex-col gap-3">
               <SonarWaterfall
                 telemetry={telemetry}
                 activeAnomaly={activeAnomaly}
@@ -206,46 +196,39 @@ export const App: React.FC = () => {
                 detectedAnomalies={detectedAnomalies}
                 onOpenDecisionModal={() => activeAnomaly && handleOpenDecisionFor(activeAnomaly)}
               />
-            </div>
-          </div>
-        )}
-
-        {/* VIEW 5: SURVEY MAP */}
-        {activeView === 'SURVEY_MAP' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="lg:col-span-2">
               <SurveyMapView
                 telemetry={telemetry}
                 scenario={scenario}
                 detectedAnomalies={detectedAnomalies}
                 onSelectAnomaly={(a) => handleOpenDecisionFor(a)}
               />
-            </div>
-            <div className="flex flex-col gap-3">
               <MissionTimeline events={events} />
             </div>
           </div>
         )}
 
-        {/* VIEW 6: SAFETY & ECOLOGY */}
-        {activeView === 'SAFETY_ECOLOGY' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="lg:col-span-2">
-              <UnifiedSafetyPanel
-                telemetry={telemetry}
-                activeAnomaly={activeAnomaly}
-                detectedAnomalies={detectedAnomalies}
-                onOpenDecisionModal={() => activeAnomaly && handleOpenDecisionFor(activeAnomaly)}
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              <MissionTimeline events={events} />
-            </div>
-          </div>
+        {/* MODULE 9: CLEANUP PLANNER */}
+        {activeModule === 'CLEANUP_PLANNER' && (
+          <CleanupPlannerView />
+        )}
+
+        {/* MODULE 10: RECOVERY & RECYCLING (AI Material Recovery Engine) */}
+        {activeModule === 'RECOVERY_RECYCLING' && (
+          <MaterialRecoveryEngineView />
+        )}
+
+        {/* MODULE 11: ANALYTICS & FALSE POSITIVE METRICS */}
+        {activeModule === 'ANALYTICS' && (
+          <AnalyticsDashboardView />
+        )}
+
+        {/* MODULE 12: REPORTS & INTELLIGENCE CENTER (PDF & Excel Exports) */}
+        {activeModule === 'REPORTS' && (
+          <ReportsCenterView />
         )}
       </main>
 
-      {/* Action Modals */}
+      {/* Decision & Verification Modals */}
       {currentModalAnomaly && (
         <OperatorDecisionModal
           anomaly={currentModalAnomaly}
@@ -261,14 +244,6 @@ export const App: React.FC = () => {
           onClose={() => setIsReviewOpen(false)}
         />
       )}
-
-      <ReportsModal
-        telemetry={telemetry}
-        scenario={scenario}
-        detectedAnomalies={detectedAnomalies}
-        isOpen={isReportsOpen}
-        onClose={() => setIsReportsOpen(false)}
-      />
 
       <InfoModal
         isOpen={isInfoOpen}

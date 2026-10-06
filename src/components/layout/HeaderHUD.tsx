@@ -47,14 +47,14 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-lg font-black text-slate-900 tracking-tight">
-              AquaScan Live
+              AquaSentinel Earth
             </h1>
-            <span className="px-2.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-sky-50 text-sky-700 border border-sky-200">
-              ● LIVE SIMULATION
+            <span className="px-2.5 py-0.5 text-[10px] font-mono font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ● SYSTEM OPERATIONAL
             </span>
           </div>
           <p className="text-xs text-slate-500 font-medium">
-            Real-Time Underwater Survey Intelligence
+            AI-Powered Waste Management & Environmental Intelligence
           </p>
         </div>
       </div>
